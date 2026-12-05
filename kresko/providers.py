@@ -47,7 +47,7 @@ class CloudProvider(Protocol):
     def lookup_ssh_key(self, selector: str) -> str | int:
         ...
 
-    def create(self, node: Any, ssh_key: str | int) -> dict[str, Any]:
+    def create(self, node: Any, ssh_key: str | int | list[str | int]) -> dict[str, Any]:
         ...
 
     def wait_ready(
@@ -122,6 +122,11 @@ def get_provider(name: str) -> CloudProvider:
     if name == VULTR:
         return VultrProvider()
     raise ProviderError(f"unsupported provider {name!r}")
+
+
+def ssh_key_list(ssh_key: str | int | list[str | int]) -> list[str | int]:
+    """One provider SSH key ID, or several, as the list a create request takes."""
+    return list(ssh_key) if isinstance(ssh_key, (list, tuple)) else [ssh_key]
 
 
 def create_droplet_request(
@@ -302,14 +307,14 @@ class DigitalOceanProvider:
     def lookup_ssh_key(self, selector: str) -> str | int:
         return self.client.lookup_ssh_key(selector)
 
-    def create(self, node: Any, ssh_key: str | int) -> dict[str, Any]:
+    def create(self, node: Any, ssh_key: str | int | list[str | int]) -> dict[str, Any]:
         request = create_droplet_request(
             name=node.name,
             region=node.region,
             size=node.size,
             image=node.image,
             tags=node.tags,
-            ssh_keys=[ssh_key],
+            ssh_keys=ssh_key_list(ssh_key),
         )
         return droplet_to_asset(self.client.create_droplet(request))
 
@@ -383,14 +388,16 @@ def parse_vultr_image_selector(selector: str) -> dict[str, Any]:
     )
 
 
-def create_vultr_instance_request(node: Any, ssh_key: str | int) -> dict[str, Any]:
+def create_vultr_instance_request(
+    node: Any, ssh_key: str | int | list[str | int]
+) -> dict[str, Any]:
     options = dict(getattr(node, "provider_options", {}) or {})
     request: dict[str, Any] = {
         "label": node.name,
         "region": node.region,
         "plan": node.size,
         "tags": sorted(set(node.tags)),
-        "sshkey_id": [str(ssh_key)],
+        "sshkey_id": [str(key) for key in ssh_key_list(ssh_key)],
         **parse_vultr_image_selector(node.image),
     }
     vpc_ids = list(options.get("vpc_ids") or [])
@@ -537,7 +544,7 @@ class VultrProvider:
     def lookup_ssh_key(self, selector: str) -> str:
         return str(self.client.lookup_ssh_key(selector))
 
-    def create(self, node: Any, ssh_key: str | int) -> dict[str, Any]:
+    def create(self, node: Any, ssh_key: str | int | list[str | int]) -> dict[str, Any]:
         return vultr_to_asset(
             self.client.create_instance(create_vultr_instance_request(node, ssh_key))
         )

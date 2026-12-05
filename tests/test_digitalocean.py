@@ -196,6 +196,21 @@ def test_reconcile_droplets_dry_run_returns_plan(home):
     assert client.created == []
 
 
+def test_reconcile_droplets_installs_every_listed_ssh_key(home):
+    client = FakeClient()
+    key_ids = {"evan": 1, "roman": 2, "adam": 3}
+    client.lookup_ssh_key = key_ids.__getitem__
+
+    reconcile_instances(
+        miners(1),
+        fleet="smoke",
+        providers={"digitalocean": DigitalOceanProvider(client)},
+        ssh_key_selector=["evan", "roman", "adam"],
+    )
+
+    assert client.created[0]["ssh_keys"] == [1, 2, 3]
+
+
 def test_reconcile_droplets_creates_and_writes_assets(home):
     client = FakeClient()
 

@@ -330,7 +330,12 @@ class Fleet:
                 desired,
                 fleet=self.name,
                 providers=self._providers_for({d.provider for d in desired}),
-                ssh_key_selector=self.ssh.get("key_name") or self.ssh.get("ssh_key") or "",
+                ssh_key_selector=(
+                    self.ssh.get("key_names")
+                    or self.ssh.get("key_name")
+                    or self.ssh.get("ssh_key")
+                    or ""
+                ),
                 dry_run=dry_run,
                 retry_failed=retry_failed,
             )
