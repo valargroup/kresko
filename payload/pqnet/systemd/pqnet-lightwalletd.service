@@ -1,0 +1,16 @@
+[Unit]
+Description=pqnet lightwalletd (plaintext gRPC on 9067)
+After=pqnet-primary.service
+Requires=pqnet-primary.service
+
+[Service]
+WorkingDirectory=/var/lib/pqnet/lightwalletd
+ExecStart=/opt/pqnet/bin/lightwalletd --no-tls-very-insecure \
+  --zcash-conf-path /etc/pqnet/zcash.conf --data-dir /var/lib/pqnet/lightwalletd \
+  --log-file /var/lib/pqnet/lightwalletd/server.log \
+  --grpc-bind-addr 0.0.0.0:9067 --http-bind-addr 0.0.0.0:9068
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

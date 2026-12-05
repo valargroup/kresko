@@ -1,0 +1,13 @@
+[Unit]
+Description=pqnet zakurad primary (JSON-RPC, PQ index, block timer target)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/pqnet/bin/zakurad -c /etc/pqnet/primary.toml start
+Restart=always
+RestartSec=5
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

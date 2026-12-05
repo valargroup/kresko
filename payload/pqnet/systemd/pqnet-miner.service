@@ -1,0 +1,6 @@
+[Unit]
+Description=pqnet: mine one block on the primary
+
+[Service]
+Type=oneshot
+ExecStart=/opt/pqnet/bin/pqnet-generate 1
