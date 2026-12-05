@@ -1,0 +1,10 @@
+[Unit]
+Description=pqnet: one block every 25 seconds
+
+[Timer]
+OnBootSec=60s
+OnUnitActiveSec=25s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

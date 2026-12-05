@@ -1,0 +1,55 @@
+# pqnet node config. render.sh fills @NAME@, @P2P_PORT@, @RPC_PORT@ and @PEERS@.
+# pqnet is an open, from-scratch Regtest chain: every upgrade through NU7.1 and the
+# post-quantum (PQ) transparent outputs activate at height 2, and RPC has no auth.
+
+[consensus]
+checkpoint_sync = false
+
+[mempool]
+# Regtest never reports "synced" to the mempool on its own.
+debug_enable_at_height = 0
+
+[mining]
+# OP_TRUE P2SH: anyone can spend pqnet coinbase with the unlock script 0x01 0x51.
+miner_address = "t2SRyAR26tXTnZHfpa3jPqeyYmxCbAZxUnh"
+internal_miner = false
+
+[network]
+cache_dir = false
+identity_dir = "/var/lib/pqnet/@NAME@/identity"
+initial_mainnet_peers = []
+initial_testnet_peers = [@PEERS@]
+listen_addr = "0.0.0.0:@P2P_PORT@"
+max_connections_per_ip = 4
+p2p_stack = "legacy"
+
+[network.network.params]
+pq_activation_height = 2
+
+[network.network.params.activation_heights]
+NU5 = 1
+"NU7.1" = 2
+
+# NU7.1 is also NU6.1's activation block here, whose coinbase pays a lockbox
+# disbursement out of that block's own deferred deposit (as in regtest.rs).
+[[network.network.params.funding_streams]]
+height_range = { start = 2, end = 10000000 }
+recipients = [{ receiver = "Deferred", numerator = 1 }]
+
+[[network.network.params.lockbox_disbursements]]
+address = "t2RnBRiqrN1nW4ecZs1Fj3WWjNdnSs4kiX8"
+amount = 1000000
+
+[rpc]
+listen_addr = "0.0.0.0:@RPC_PORT@"
+enable_cookie_auth = false
+# Lets anyone call `generate` and other admin methods. pqnet is open by design.
+allow_unauthenticated_admin = true
+cookie_dir = "/var/lib/pqnet/@NAME@/cookie"
+debug_force_finished_sync = true
+
+[state]
+cache_dir = "/var/lib/pqnet/@NAME@/state"
+
+[tracing]
+use_color = false
