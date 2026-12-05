@@ -42,7 +42,7 @@ def reconcile_instances(
     *,
     fleet: str,
     providers: dict[str, CloudProvider],
-    ssh_key_selector: str = "",
+    ssh_key_selector: str | list[str] = "",
     dry_run: bool = False,
     retry_failed: bool = False,
 ) -> dict[str, list[dict[str, Any]]]:
@@ -99,17 +99,23 @@ def reconcile_instances(
                 continue
             plan["reuse"].append(existing_asset)
 
-    ssh_keys: dict[str, str | int] = {}
+    # One selector or several: every listed account key is installed on each new instance.
+    selectors = (
+        [str(s) for s in ssh_key_selector if s]
+        if isinstance(ssh_key_selector, (list, tuple))
+        else [str(ssh_key_selector)] if ssh_key_selector else []
+    )
+    ssh_keys: dict[str, list[str | int]] = {}
     if creates:
-        if not ssh_key_selector:
+        if not selectors:
             raise ProviderError(
                 "an SSH key name is required to create instances "
                 "(pass Fleet(ssh={'key_name': ...}))"
             )
         for provider_name in sorted({target.provider for target in creates}):
-            ssh_keys[provider_name] = providers[provider_name].lookup_ssh_key(
-                str(ssh_key_selector)
-            )
+            ssh_keys[provider_name] = [
+                providers[provider_name].lookup_ssh_key(selector) for selector in selectors
+            ]
 
     if dry_run:
         return plan
