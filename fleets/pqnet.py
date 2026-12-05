@@ -228,6 +228,7 @@ def cmd_up(args: argparse.Namespace) -> int:
         "systemctl start pqnet-primary",
         f"bash {REMOTE_PAYLOAD}/bootstrap.sh",
         "systemctl start pqnet-peer pqnet-lightwalletd pqnet-miner.timer",
+        f"bash {REMOTE_PAYLOAD}/wait-rpc.sh 18252",
         "sleep 5",
         f"bash {REMOTE_PAYLOAD}/status.sh",
     ]
@@ -252,7 +253,8 @@ def cmd_deploy(ip: str, args: argparse.Namespace) -> int:
         build_command(zakura_sha, lwd_sha),
         f"bash {REMOTE_PAYLOAD}/install.sh",
         f"systemctl restart {' '.join(restart)}",
-        "sleep 10",
+        f"bash {REMOTE_PAYLOAD}/wait-rpc.sh 18232 18252",
+        "sleep 5",
         f"bash {REMOTE_PAYLOAD}/status.sh",
     ]
     return remote(ip, " && ".join(steps))

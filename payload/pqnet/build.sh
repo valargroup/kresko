@@ -6,7 +6,9 @@ zakura_sha=$1 lwd_sha=$2
 GO_VERSION=1.27.4
 ZAKURA_REPO=https://github.com/zakura-core/zakura.git
 LWD_REPO=https://github.com/valargroup/lightwalletd.git
-ZAKURA_FEATURES=pq,nu7-1-placeholder
+# Features the pqnet node needs, passed only where the checked-out crate still has them:
+# `pq` disappears once Zakura builds post-quantum support unconditionally.
+ZAKURA_FEATURES=(pq nu7-1-placeholder)
 mkdir -p /opt/pqnet/bin /opt/pqnet/builds
 export PATH=/root/.cargo/bin:/usr/local/go/bin:$PATH
 
@@ -22,8 +24,16 @@ checkout() {
 
 if [ "$zakura_sha" != "-" ]; then
   checkout /root/zakura "$ZAKURA_REPO" "$zakura_sha"
+  features=()
+  for feature in "${ZAKURA_FEATURES[@]}"; do
+    grep -q "^${feature} = " /root/zakura/crates/zakurad/Cargo.toml && features+=("$feature")
+  done
+  if ! grep -q "^nu7-1-placeholder = " /root/zakura/crates/zakurad/Cargo.toml; then
+    echo "zakura $zakura_sha has no nu7-1-placeholder feature; it cannot validate NU7.1" >&2
+    exit 1
+  fi
   (cd /root/zakura && CARGO_TARGET_DIR=/root/cargo-target \
-    cargo build --release --locked -p zakura --features "$ZAKURA_FEATURES")
+    cargo build --release --locked -p zakura --features "$(IFS=,; echo "${features[*]}")")
   install -m 0755 /root/cargo-target/release/zakurad /opt/pqnet/bin/zakurad.new
   mv /opt/pqnet/bin/zakurad.new /opt/pqnet/bin/zakurad
   echo "$zakura_sha" > /opt/pqnet/builds/zakura

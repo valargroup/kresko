@@ -10,6 +10,7 @@ clone at `/root/zakura` and a warm cargo cache at `/root/cargo-target`.
 | `install.sh` | Renders configs into `/etc/pqnet` and installs the systemd units |
 | `bootstrap.sh` | Waits for RPC, mines to height 101, records the chain ID |
 | `reset.sh` | Wipes chain and index state, restarts, bootstraps |
+| `wait-rpc.sh` | Waits for local zakurad RPC ports to answer |
 | `status.sh` | Prints builds, tips, lightwalletd info and endpoints as JSON |
 | `zakurad.toml.in`, `render.sh` | Node config template (open RPC, Regtest params) |
 | `systemd/` | Primary, peer, lightwalletd and the 25-second block timer |
